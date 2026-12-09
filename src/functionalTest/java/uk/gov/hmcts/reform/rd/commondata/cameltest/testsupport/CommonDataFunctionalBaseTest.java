@@ -36,8 +36,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.jdbc.core.BeanPropertyRowMapper.newInstance;
@@ -275,10 +273,23 @@ public abstract class CommonDataFunctionalBaseTest {
                                                     String exceptionQuery,
                                                     Pair<String, String> pair,
                                                     int index) {
+        // Full job writes one exception per missing/failed route. Absolute indexes shift when
+        // sibling blobs are cleaned; prefer the historical index, then fall back to content match.
         var result = jdbcTemplate.queryForList(exceptionQuery);
-        assertThat(
-            (String) result.get(index).get("error_description"),
-            containsString(pair.getValue1())
+        if (index >= 0 && index < result.size()) {
+            Object description = result.get(index).get("error_description");
+            if (description != null && description.toString().contains(pair.getValue1())) {
+                return;
+            }
+        }
+        boolean found = result.stream()
+            .map(row -> row.get("error_description"))
+            .filter(desc -> desc != null)
+            .map(Object::toString)
+            .anyMatch(desc -> desc.contains(pair.getValue1()));
+        assertTrue(
+            found,
+            () -> "Expected exception containing '" + pair.getValue1() + "' but was: " + result
         );
     }
 
