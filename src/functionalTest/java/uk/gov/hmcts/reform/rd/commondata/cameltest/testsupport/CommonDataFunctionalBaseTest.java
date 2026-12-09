@@ -127,13 +127,27 @@ public abstract class CommonDataFunctionalBaseTest {
 
     public static final String UPLOAD_LIST_OF_VALUES_FILE_NAME = "ListOfValues-test.csv";
 
-    public static final String UPLOAD_CASE_LINKING_FILE_NAME = "CaseLinking-test.csv";
+    // Must match route file-name / blobName in application-functional.yml
+    public static final String UPLOAD_CASE_LINKING_FILE_NAME = "CaseLinkingReasons-test.csv";
 
     public static final String UPLOAD_FLAG_DETAILS_FILE_NAME = "FlagDetails-test.csv";
 
 
     public static final String UPLOAD_OTHER_CATEGORIES_FILE_NAME = "OtherCategories-test.csv";
 
+    /**
+     * Full batch job reads every route blob. Leftover files from another suite pollute
+     * shared list_of_values / audit / exception assertions on preview AKS.
+     */
+    protected void deleteAllUploadedTestBlobs() throws Exception {
+        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_DETAILS_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_SERVICE_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_LIST_OF_VALUES_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_CASE_LINKING_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_OTHER_CATEGORIES_FILE_NAME);
+        // Legacy name used before CaseLinkingReasons-test.csv alignment
+        commonDataBlobSupport.deleteBlob("CaseLinking-test.csv");
+    }
 
     @BeforeEach
     public void setUpSpringContext() throws Exception {

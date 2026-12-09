@@ -148,7 +148,7 @@ public class CommonDataCaseLinkingLoadTest extends CommonDataFunctionalBaseTest 
 
         Pair<String, String> pair = new Pair<>(
             UPLOAD_CASE_LINKING_FILE_NAME,
-            "There is a mismatch in the headers of the csv file :: CaseLinking-test.csv"
+            "There is a mismatch in the headers of the csv file :: CaseLinkingReasons-test.csv"
         );
 
     }
@@ -169,7 +169,7 @@ public class CommonDataCaseLinkingLoadTest extends CommonDataFunctionalBaseTest 
 
         Pair<String, String> pair = new Pair<>(
             UPLOAD_CASE_LINKING_FILE_NAME,
-            "There is a mismatch in the headers of the csv file :: CaseLinking-test.csv"
+            "There is a mismatch in the headers of the csv file :: CaseLinkingReasons-test.csv"
         );
 
     }
@@ -190,8 +190,7 @@ public class CommonDataCaseLinkingLoadTest extends CommonDataFunctionalBaseTest 
 
     @AfterEach
     void tearDown() throws Exception {
-        //Delete Uploaded test file with Snapshot delete
-        commonDataBlobSupport.deleteBlob(UPLOAD_CASE_LINKING_FILE_NAME);
+        deleteAllUploadedTestBlobs();
     }
 
 

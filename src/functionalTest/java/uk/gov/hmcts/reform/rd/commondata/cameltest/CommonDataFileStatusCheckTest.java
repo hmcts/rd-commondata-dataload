@@ -105,8 +105,8 @@ class CommonDataFileStatusCheckTest extends CommonDataFunctionalBaseTest {
     }
 
     private void deleteFile() throws Exception {
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_SERVICE_FILE_NAME, false);
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_DETAILS_FILE_NAME);
+        // Day-2 "no file" path expects every route input missing (5 failure audits).
+        deleteAllUploadedTestBlobs();
     }
 
     @Test
@@ -165,8 +165,6 @@ class CommonDataFileStatusCheckTest extends CommonDataFunctionalBaseTest {
 
     @AfterEach
     void tearDown() throws Exception {
-        //Delete Uploaded test file with Snapshot delete
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_DETAILS_FILE_NAME);
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_SERVICE_FILE_NAME);
+        deleteAllUploadedTestBlobs();
     }
 }

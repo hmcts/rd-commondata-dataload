@@ -224,8 +224,7 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
 
     @AfterEach
     void tearDown() throws Exception {
-        //Delete Uploaded test file with Snapshot delete
-        commonDataBlobSupport.deleteBlob(UPLOAD_CASE_LINKING_FILE_NAME);
+        deleteAllUploadedTestBlobs();
     }
 
 
