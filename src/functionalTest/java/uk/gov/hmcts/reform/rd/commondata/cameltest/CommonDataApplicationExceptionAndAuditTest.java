@@ -12,8 +12,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.batch.test.context.SpringBatchTest;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
@@ -47,7 +45,6 @@ import static uk.gov.hmcts.reform.data.ingestion.camel.util.MappingConstants.SCH
     initializers = ConfigDataApplicationContextInitializer.class)
 @SpringBootTest
 @SpringBatchTest
-@EnableAutoConfiguration(exclude = JpaRepositoriesAutoConfiguration.class)
 @EnableTransactionManagement
 @SqlConfig(dataSource = "dataSource", transactionManager = "txManager",
     transactionMode = SqlConfig.TransactionMode.ISOLATED)
@@ -79,7 +76,7 @@ class CommonDataApplicationExceptionAndAuditTest extends CommonDataFunctionalBas
                 "classpath:sourceFiles/flagService/flag_service_partial_success.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagServiceFile(jdbcTemplate, flagServiceSelectData, List.of(
             FlagService.builder().ID("1").serviceId("xxxxx").hearingRelevant("f").requestReason("t").flagCode(
@@ -110,7 +107,7 @@ class CommonDataApplicationExceptionAndAuditTest extends CommonDataFunctionalBas
                 "classpath:sourceFiles/flagService/flag_service_failure.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagServices = jdbcTemplate.queryForList(flagServiceSelectData);
         assertEquals(0, flagServices.size());
 
@@ -131,7 +128,7 @@ class CommonDataApplicationExceptionAndAuditTest extends CommonDataFunctionalBas
                 "classpath:sourceFiles/flagService/flag_service_failure_foreignkey_violation.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagServices = jdbcTemplate.queryForList(flagServiceSelectData);
         assertEquals(0, flagServices.size());
 

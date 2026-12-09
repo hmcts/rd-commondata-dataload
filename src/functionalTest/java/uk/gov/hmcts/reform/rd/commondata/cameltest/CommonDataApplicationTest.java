@@ -6,14 +6,12 @@ import org.apache.camel.test.spring.junit5.MockEndpoints;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.batch.core.JobParameters;
-import org.springframework.batch.core.JobParametersBuilder;
+import org.springframework.batch.core.job.parameters.JobParameters;
+import org.springframework.batch.core.job.parameters.JobParametersBuilder;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
@@ -50,7 +48,6 @@ import static uk.gov.hmcts.reform.data.ingestion.camel.util.MappingConstants.SCH
     initializers = ConfigDataApplicationContextInitializer.class)
 @SpringBootTest
 @SpringBatchTest
-@EnableAutoConfiguration(exclude = JpaRepositoriesAutoConfiguration.class)
 @EnableTransactionManagement
 @SqlConfig(dataSource = "dataSource", transactionManager = "txManager",
     transactionMode = SqlConfig.TransactionMode.ISOLATED)
@@ -115,7 +112,7 @@ class CommonDataApplicationTest extends CommonDataFunctionalBaseTest {
         camelContext.getGlobalOptions()
             .put(SCHEDULER_START_TIME, String.valueOf(new Date(System.currentTimeMillis()).getTime()));
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
 
         validateFlagServiceFile(jdbcTemplate, flagServiceSelectData, List.of(
             FlagService.builder().ID("4").serviceId("day2").hearingRelevant("f").requestReason("t").flagCode(
@@ -131,7 +128,7 @@ class CommonDataApplicationTest extends CommonDataFunctionalBaseTest {
                 "classpath:sourceFiles/flagService/flag_service_success.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagServiceFile(jdbcTemplate, flagServiceSelectData, List.of(
             FlagService.builder().ID("1").serviceId("xxxxx").hearingRelevant("f").requestReason("t").flagCode(
@@ -154,9 +151,9 @@ class CommonDataApplicationTest extends CommonDataFunctionalBaseTest {
                 "classpath:sourceFiles/flagService/flag_service_success.csv"))
         );
         JobParameters params = new JobParametersBuilder()
-            .addString(jobLauncherTestUtils.getJob().getName(), String.valueOf(System.currentTimeMillis()))
+            .addString(jobOperatorTestUtils.getJob().getName(), String.valueOf(System.currentTimeMillis()))
             .toJobParameters();
-        dataIngestionLibraryRunner.run(jobLauncherTestUtils.getJob(), params);
+        dataIngestionLibraryRunner.run(jobOperatorTestUtils.getJob(), params);
         SpringStarter.getInstance().restart();
 
         commonDataBlobSupport.uploadFile(
@@ -166,7 +163,7 @@ class CommonDataApplicationTest extends CommonDataFunctionalBaseTest {
         );
         List<Map<String, Object>> auditDetails = jdbcTemplate.queryForList(auditSchedulerQuery);
         final Timestamp timestamp = (Timestamp) auditDetails.get(0).get("scheduler_end_time");
-        dataIngestionLibraryRunner.run(jobLauncherTestUtils.getJob(), params);
+        dataIngestionLibraryRunner.run(jobOperatorTestUtils.getJob(), params);
         //Validate Success Result
         validateFlagServiceFile(jdbcTemplate, flagServiceSelectData, List.of(
             FlagService.builder().ID("1").serviceId("xxxxx").hearingRelevant("f").requestReason("t").flagCode(
@@ -180,7 +177,7 @@ class CommonDataApplicationTest extends CommonDataFunctionalBaseTest {
         validateFlagServiceFileAudit(jdbcTemplate, auditSchedulerQuery, "Success", UPLOAD_FLAG_SERVICE_FILE_NAME);
         //Delete Uploaded test file with Snapshot delete
         commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_SERVICE_FILE_NAME);
-        dataIngestionLibraryRunner.run(jobLauncherTestUtils.getJob(), params);
+        dataIngestionLibraryRunner.run(jobOperatorTestUtils.getJob(), params);
         commonDataBlobSupport.uploadFile(
             UPLOAD_FLAG_SERVICE_FILE_NAME,
             new FileInputStream(getFile(
