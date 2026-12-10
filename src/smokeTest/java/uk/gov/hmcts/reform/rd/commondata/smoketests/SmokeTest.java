@@ -1,11 +1,11 @@
 package uk.gov.hmcts.reform.rd.commondata.smoketests;
 
 import io.restassured.RestAssured;
-import net.serenitybdd.rest.SerenityRest;
+import io.restassured.response.Response;
 import org.apache.commons.lang3.StringUtils;
-import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.OK;
 
@@ -19,32 +19,40 @@ public class SmokeTest {
 
     @Test
     public void isRunningAndHealthy() {
-
-        RestAssured.baseURI = targetInstance;
         RestAssured.useRelaxedHTTPSValidation();
 
-        String response = SerenityRest
+        Response response = RestAssured
+            .given()
+            .baseUri(targetInstance)
             .when()
             .get("/actuator/health")
             .then()
-            .statusCode(OK.value())
-            .and()
-            .extract().body().asString();
+            .extract()
+            .response();
 
-        Assertions.assertThat(response)
-            .contains("UP");
+        assertThat(response.statusCode())
+            .as("GET %s/actuator/health status=%s body=%s",
+                targetInstance, response.statusCode(), response.asString())
+            .isEqualTo(OK.value());
+        assertThat(response.asString()).contains("UP");
     }
 
     @Test
     public void loggersEndpointIsNotExposedAnonymously() {
-
-        RestAssured.baseURI = targetInstance;
         RestAssured.useRelaxedHTTPSValidation();
 
-        SerenityRest
+        Response response = RestAssured
+            .given()
+            .baseUri(targetInstance)
             .when()
             .get("/actuator/loggers")
             .then()
-            .statusCode(NOT_FOUND.value());
+            .extract()
+            .response();
+
+        assertThat(response.statusCode())
+            .as("GET %s/actuator/loggers status=%s body=%s",
+                targetInstance, response.statusCode(), response.asString())
+            .isEqualTo(NOT_FOUND.value());
     }
 }

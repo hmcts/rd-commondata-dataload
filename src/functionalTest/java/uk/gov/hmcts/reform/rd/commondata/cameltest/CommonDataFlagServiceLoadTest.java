@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
@@ -50,7 +48,6 @@ import static uk.gov.hmcts.reform.data.ingestion.camel.util.MappingConstants.SCH
     initializers = ConfigDataApplicationContextInitializer.class)
 @SpringBootTest
 @SpringBatchTest
-@EnableAutoConfiguration(exclude = JpaRepositoriesAutoConfiguration.class)
 @EnableTransactionManagement
 @SqlConfig(dataSource = "dataSource", transactionManager = "txManager",
     transactionMode = SqlConfig.TransactionMode.ISOLATED)
@@ -158,7 +155,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
         );
         camelContext.getGlobalOptions()
             .put(SCHEDULER_START_TIME, String.valueOf(new Date(System.currentTimeMillis()).getTime()));
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagServiceFileLoad(List.of(
             buildFlagServiceLoadObject()
@@ -178,7 +175,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagService/flag_service_success_leadingspace.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagServiceFile(jdbcTemplate, flagServiceSelectData, List.of(
             buildFlagServiceLoadObject()
@@ -213,7 +210,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagService/flag_service_failure_additional_header.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagServices = jdbcTemplate.queryForList(flagServiceSelectData);
         assertEquals(0, flagServices.size());
 
@@ -235,7 +232,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagService/flag_service_failure_unknown_header.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagServices = jdbcTemplate.queryForList(flagServiceSelectData);
         assertEquals(0, flagServices.size());
 
@@ -257,7 +254,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagService/flag_service_failure_jumbled_header.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagServices = jdbcTemplate.queryForList(flagServiceSelectData);
         assertEquals(0, flagServices.size());
 
@@ -280,7 +277,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagService/flag_service_0_byte_character.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagServiceValues = jdbcTemplate.queryForList(flagServiceSelectData);
         assertEquals(4, flagServiceValues.size());
 
@@ -308,7 +305,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
                     + "flag_service_success_default_values_for_default_status_available_externally.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagServiceFile(jdbcTemplate, flagServiceSelectData, List.of(
             FlagService.builder().ID("10").serviceId("xxxxx").hearingRelevant("f").requestReason("t").flagCode(
@@ -326,7 +323,7 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
 
         camelContext.getGlobalOptions()
             .put(SCHEDULER_START_TIME, String.valueOf(Clock.systemDefaultZone().millis()));
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagServiceFileLoad(List.of(
             FlagService.builder().ID("1").serviceId("xxxxx").hearingRelevant("f").requestReason("t").flagCode(
@@ -356,8 +353,6 @@ public class CommonDataFlagServiceLoadTest extends CommonDataFunctionalBaseTest 
 
     @AfterEach
     void tearDown() throws Exception {
-        //Delete Uploaded test file with Snapshot delete
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_DETAILS_FILE_NAME);
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_SERVICE_FILE_NAME);
+        deleteAllUploadedTestBlobs();
     }
 }

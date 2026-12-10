@@ -69,7 +69,8 @@ public class CommonDataBlobSupport {
      */
     public void uploadFile(String blob, InputStream sourceFile) throws Exception {
         BlobClient cloudBlockBlob = cloudBlobContainer.getBlobClient(blob);
-        cloudBlockBlob.upload(sourceFile);
+        // Newer Azure Storage SDK rejects existing blobs unless overwrite is enabled.
+        cloudBlockBlob.upload(sourceFile, true);
     }
 
     /**
