@@ -1,11 +1,16 @@
 package uk.gov.hmcts.reform.rd.commondata.config;
 
+import jakarta.validation.ConstraintValidatorFactory;
 import org.apache.camel.CamelContext;
+import org.apache.camel.ProducerTemplate;
 import org.apache.camel.component.bean.validator.HibernateValidationProviderResolver;
 import org.apache.camel.spring.SpringCamelContext;
 import org.apache.camel.spring.spi.SpringTransactionPolicy;
-import org.hibernate.validator.internal.engine.constraintvalidation.ConstraintValidatorFactoryImpl;
+import org.hibernate.validator.constraintvalidation.spi.DefaultConstraintValidatorFactory;
 import org.mockito.Mockito;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -53,6 +58,8 @@ import uk.gov.hmcts.reform.rd.commondata.configuration.DataQualityCheckConfigura
 import javax.sql.DataSource;
 
 @Configuration
+@EnableConfigurationProperties
+@ImportAutoConfiguration(FlywayAutoConfiguration.class)
 public class CommonDataCamelConfig {
 
     @Bean
@@ -297,6 +304,13 @@ public class CommonDataCamelConfig {
     public CamelContext camelContext(ApplicationContext applicationContext) {
         return new SpringCamelContext(applicationContext);
     }
+
+    @Bean
+    public ProducerTemplate producerTemplate(CamelContext camelContext) throws Exception {
+        ProducerTemplate producerTemplate = camelContext.createProducerTemplate();
+        camelContext.addService(producerTemplate);
+        return producerTemplate;
+    }
     // camel related configuration ends
 
     // miscellaneous configuration starts
@@ -306,8 +320,8 @@ public class CommonDataCamelConfig {
     }
 
     @Bean("myConstraintValidatorFactory")
-    public ConstraintValidatorFactoryImpl constraintValidatorFactory() {
-        return new ConstraintValidatorFactoryImpl();
+    public ConstraintValidatorFactory constraintValidatorFactory() {
+        return new DefaultConstraintValidatorFactory();
     }
 
     @Bean

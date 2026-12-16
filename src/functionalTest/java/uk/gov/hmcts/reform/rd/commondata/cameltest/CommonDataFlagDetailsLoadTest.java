@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -57,7 +55,6 @@ import static uk.gov.hmcts.reform.data.ingestion.camel.util.MappingConstants.SCH
     initializers = ConfigDataApplicationContextInitializer.class)
 @SpringBootTest
 @SpringBatchTest
-@EnableAutoConfiguration(exclude = JpaRepositoriesAutoConfiguration.class)
 @EnableTransactionManagement
 @SqlConfig(dataSource = "dataSource", transactionManager = "txManager",
     transactionMode = SqlConfig.TransactionMode.ISOLATED)
@@ -128,7 +125,7 @@ public class CommonDataFlagDetailsLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagDetails/flag_details_success_leadingspace.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagDetailsFile(jdbcTemplate, flagDetailsSelectData, List.of(
             buildFlagDetailsLoadObject()
@@ -147,7 +144,7 @@ public class CommonDataFlagDetailsLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagDetails/flag_details_failure_unknown_header.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagDetails = jdbcTemplate.queryForList(flagDetailsSelectData);
         assertEquals(0, flagDetails.size());
 
@@ -309,7 +306,7 @@ public class CommonDataFlagDetailsLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagDetails/flag_details_failure.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var flagDetails = jdbcTemplate.queryForList(flagDetailsSelectData);
         assertEquals(0, flagDetails.size());
 
@@ -363,7 +360,7 @@ public class CommonDataFlagDetailsLoadTest extends CommonDataFunctionalBaseTest 
 
         camelContext.getGlobalOptions()
             .put(SCHEDULER_START_TIME, String.valueOf(new Date(System.currentTimeMillis()).getTime()));
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
         validateFlagDetailsFileLoad(List.of(
             FlagDetails.builder().id("1").flagCode("CF0001").valueEn("Case").valueCy("").categoryId("0")
@@ -394,7 +391,7 @@ public class CommonDataFlagDetailsLoadTest extends CommonDataFunctionalBaseTest 
                 "classpath:sourceFiles/flagDetails/flag_details_0_byte_character.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var listOfValues = jdbcTemplate.queryForList(flagDetailsSelectData);
         assertEquals(4, listOfValues.size());
 
@@ -419,7 +416,7 @@ public class CommonDataFlagDetailsLoadTest extends CommonDataFunctionalBaseTest 
     @AfterEach
     void tearDown() throws Exception {
         //Delete Uploaded test file with Snapshot delete
-        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_DETAILS_FILE_NAME);
+        deleteAllUploadedTestBlobs();
     }
 
 }

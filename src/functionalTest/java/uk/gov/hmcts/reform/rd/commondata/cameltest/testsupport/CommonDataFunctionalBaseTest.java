@@ -8,7 +8,7 @@ import org.javatuples.Quartet;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.batch.test.JobLauncherTestUtils;
+import org.springframework.batch.test.JobOperatorTestUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,8 +36,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.jdbc.core.BeanPropertyRowMapper.newInstance;
@@ -80,7 +78,7 @@ public abstract class CommonDataFunctionalBaseTest {
     protected IEmailService emailService;
 
     @Autowired
-    protected JobLauncherTestUtils jobLauncherTestUtils;
+    protected JobOperatorTestUtils jobOperatorTestUtils;
 
     @Value("${exception-select-query}")
     protected String exceptionQuery;
@@ -127,13 +125,27 @@ public abstract class CommonDataFunctionalBaseTest {
 
     public static final String UPLOAD_LIST_OF_VALUES_FILE_NAME = "ListOfValues-test.csv";
 
-    public static final String UPLOAD_CASE_LINKING_FILE_NAME = "CaseLinking-test.csv";
+    // Must match route file-name / blobName in application-functional.yml
+    public static final String UPLOAD_CASE_LINKING_FILE_NAME = "CaseLinkingReasons-test.csv";
 
     public static final String UPLOAD_FLAG_DETAILS_FILE_NAME = "FlagDetails-test.csv";
 
 
     public static final String UPLOAD_OTHER_CATEGORIES_FILE_NAME = "OtherCategories-test.csv";
 
+    /**
+     * Full batch job reads every route blob. Leftover files from another suite pollute
+     * shared list_of_values / audit / exception assertions on preview AKS.
+     */
+    protected void deleteAllUploadedTestBlobs() throws Exception {
+        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_DETAILS_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_FLAG_SERVICE_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_LIST_OF_VALUES_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_CASE_LINKING_FILE_NAME);
+        commonDataBlobSupport.deleteBlob(UPLOAD_OTHER_CATEGORIES_FILE_NAME);
+        // Legacy name used before CaseLinkingReasons-test.csv alignment
+        commonDataBlobSupport.deleteBlob("CaseLinking-test.csv");
+    }
 
     @BeforeEach
     public void setUpSpringContext() throws Exception {
@@ -261,10 +273,23 @@ public abstract class CommonDataFunctionalBaseTest {
                                                     String exceptionQuery,
                                                     Pair<String, String> pair,
                                                     int index) {
+        // Full job writes one exception per missing/failed route. Absolute indexes shift when
+        // sibling blobs are cleaned; prefer the historical index, then fall back to content match.
         var result = jdbcTemplate.queryForList(exceptionQuery);
-        assertThat(
-            (String) result.get(index).get("error_description"),
-            containsString(pair.getValue1())
+        if (index >= 0 && index < result.size()) {
+            Object description = result.get(index).get("error_description");
+            if (description != null && description.toString().contains(pair.getValue1())) {
+                return;
+            }
+        }
+        boolean found = result.stream()
+            .map(row -> row.get("error_description"))
+            .filter(desc -> desc != null)
+            .map(Object::toString)
+            .anyMatch(desc -> desc.contains(pair.getValue1()));
+        assertTrue(
+            found,
+            () -> "Expected exception containing '" + pair.getValue1() + "' but was: " + result
         );
     }
 

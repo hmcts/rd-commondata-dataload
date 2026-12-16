@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.batch.test.context.SpringBatchTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ContextConfiguration;
@@ -50,7 +48,6 @@ import static uk.gov.hmcts.reform.data.ingestion.camel.util.MappingConstants.SCH
     initializers = ConfigDataApplicationContextInitializer.class)
 @SpringBootTest
 @SpringBatchTest
-@EnableAutoConfiguration(exclude = JpaRepositoriesAutoConfiguration.class)
 @EnableTransactionManagement
 @SqlConfig(dataSource = "dataSource", transactionManager = "txManager",
     transactionMode = SqlConfig.TransactionMode.ISOLATED)
@@ -121,7 +118,7 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
                 "classpath:sourceFiles/categories/list_of_values_success_leadingspace.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         //Validate Success Result
     }
 
@@ -136,7 +133,7 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
                 "classpath:sourceFiles/otherCategories/other_categories_partial_success_categoryKey_numeric.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
 
     }
 
@@ -150,7 +147,7 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
                 "classpath:sourceFiles/otherCategories/other_categories_failure_additional_headers.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var listOfValues = jdbcTemplate.queryForList(listOfValuesSelectData);
         assertEquals(0, listOfValues.size());
 
@@ -171,7 +168,7 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
                 "classpath:sourceFiles/otherCategories/other_categories_failure_unknown_header.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var listOfValues = jdbcTemplate.queryForList(listOfValuesSelectData);
         assertEquals(0, listOfValues.size());
 
@@ -193,7 +190,7 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
                 "classpath:sourceFiles/otherCategories/other_categories_0_byte_character.csv"))
         );
 
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
         var listOfValues = jdbcTemplate.queryForList(listOfValuesSelectData);
         assertEquals(3, listOfValues.size());
 
@@ -221,14 +218,13 @@ public class CommonDataOtherCategoriesLoadTest extends CommonDataFunctionalBaseT
 
         camelContext.getGlobalOptions()
             .put(SCHEDULER_START_TIME, String.valueOf(new Date(System.currentTimeMillis()).getTime()));
-        jobLauncherTestUtils.launchJob();
+        jobOperatorTestUtils.startJob();
 
     }
 
     @AfterEach
     void tearDown() throws Exception {
-        //Delete Uploaded test file with Snapshot delete
-        commonDataBlobSupport.deleteBlob(UPLOAD_CASE_LINKING_FILE_NAME);
+        deleteAllUploadedTestBlobs();
     }
 
 
